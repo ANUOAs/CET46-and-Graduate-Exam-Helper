@@ -1,0 +1,115 @@
+﻿GitHub 上传清单 —— 共 86 个文件，1.04 MB
+
+【这份清单文件本身不用上传】，只是给你照着一条一条勾的。
+上传顺序建议：先根目录 3 个 → backend/ → frontend/ → docs/ → tools/。
+
+★ 第 1 批（必传，仓库骨架）
+       671  .gitignore
+      3296  README.md
+       245  backend/.env.example
+       240  backend/ai_llm.env.example
+       199  backend/requirements.txt
+
+★ 第 2 批（后端源码）
+      7752  backend/ai_answer_ui.js
+     34800  backend/ai_console.html
+     46406  backend/ai_extra_modules.js
+     56079  backend/ai_plan_table.js
+     65510  backend/ai_plan_wizard.js
+      5303  backend/ai_schema.sql
+       457  backend/ai_seed_csv/ai_homework_grade.csv
+      1062  backend/ai_seed_csv/ai_quiz_record.csv
+       310  backend/ai_seed_csv/learning_progress.csv
+       356  backend/ai_seed_csv/plan_tasks.csv
+     21160  backend/ai_service.py
+     10550  backend/ai_session_ui.js
+      8181  backend/ai_session_web.js
+        37  backend/app/__init__.py
+       853  backend/app/config.py
+       664  backend/app/database.py
+      2092  backend/app/deps.py
+      1460  backend/app/init_db.py
+      7059  backend/app/main.py
+     13631  backend/app/models.py
+        26  backend/app/routers/__init__.py
+      2387  backend/app/routers/admin.py
+     18849  backend/app/routers/ai.py
+      2899  backend/app/routers/auth.py
+      7192  backend/app/routers/community.py
+     10005  backend/app/routers/course.py
+      2059  backend/app/routers/notification.py
+      5402  backend/app/routers/plan.py
+       624  backend/app/routers/upload.py
+      6911  backend/app/schemas.py
+      1042  backend/app/security.py
+        52  backend/app/services/__init__.py
+    159593  backend/app/services/ai_engine.py
+      3364  backend/app/services/scheduler.py
+       776  backend/app/services/storage.py
+       630  backend/app/utils.py
+     16130  backend/build_ai_ui.py
+      4139  backend/build_selfextract.py
+      7359  backend/comment_delete_desktop.js
+      4887  backend/course_catalog.json
+      9844  backend/ownership_desktop.js
+     11496  backend/pack_delivery.py
+       245  backend/run.py
+     15743  backend/seed_ai_data.py
+       571  backend/start_backend.py
+      3535  backend/web_url.py
+
+★ 第 3 批（前端源码）
+       385  frontend/README.md
+       399  frontend/index.html
+     66125  frontend/package-lock.json
+       414  frontend/package.json
+       125  frontend/src/App.vue
+      8968  frontend/src/api/index.js
+      8709  frontend/src/assets/vite.svg
+      3168  frontend/src/components/CourseCard.vue
+      8082  frontend/src/layouts/DefaultLayout.vue
+       475  frontend/src/main.js
+     15141  frontend/src/mock/courses.js
+      1600  frontend/src/router/index.js
+       380  frontend/src/style.css
+      2852  frontend/src/utils/courseAdapter.js
+      9926  frontend/src/views/AIAssistant.vue
+     10408  frontend/src/views/Community.vue
+     28216  frontend/src/views/CourseDetail.vue
+      8076  frontend/src/views/CourseList.vue
+     13216  frontend/src/views/Dashboard.vue
+      5641  frontend/src/views/Home.vue
+      4213  frontend/src/views/Report.vue
+     12942  frontend/src/views/ResourceShare.vue
+     13344  frontend/src/views/StudyPlan.vue
+       304  frontend/vite.config.js
+
+★ 第 4 批（文档与工具，可选但建议传）
+     65801  docs/AI学习助手-个性化设计方案.md
+     44244  docs/AI模块接入说明.md
+      1268  docs/基于Python的AI实践问题.txt
+     20757  docs/学习平台项目团队职责说明_V1.1.docx
+     37670  docs/学习平台项目开发计划书.docx
+     20133  docs/学习平台项目总结文档汇总报告.docx
+     26454  docs/改进说明.md
+      6013  docs/项目进度与待办.md
+     49225  tools/db_view.html
+      8225  tools/migrate_to_mysql.py
+      8057  tools/view_db.py
+
+=== 绝对不要上传 ===
+  deploy/ai_llm.env          真实 DeepSeek API Key（ sk- 开头），公开仓库会被盗刷
+  deploy/.env                 数据库口令与 SECRET_KEY
+  数据库/账号密码..png         账号密码截图
+  费用报销.et                 财务文件
+  .venv/  node_modules/  dist/  mysql 便携版   共 230MB 依赖，不是源码
+  各种 *工程备份.html / 【勿点】*.html / *.zip / *.exe  重复成品
+  learning_platform.db / 数据库/*.db              二进制演示库，用 seed_ai_data.py 重建
+
+=== 更省事的做法 ===
+GitHub 网页 Add file → Upload files 页面可以一次全选多个文件拖进去（单次最多 100 个），
+不必真的一个一个点。若装了 Git：
+  cd 学习平台-GitHub上传版
+  git init && git add . && git commit -m "init: 学习平台源码"
+  git remote add origin https://github.com/<你的用户名>/<仓库名>.git
+  git branch -M main && git push -u origin main
