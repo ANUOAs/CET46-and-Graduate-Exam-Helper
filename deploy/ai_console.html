@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 学习助手 · 试验台（真实数据库）</title>
+<style>
+  :root{
+    --bg:#f5f7fb; --card:#ffffff; --line:#e3e8f0; --text:#1f2937; --muted:#6b7280;
+    --blue:#2563eb; --blue-bg:#eff6ff; --purple:#7c3aed; --purple-bg:#f5f3ff;
+    --green:#059669; --green-bg:#ecfdf5; --amber:#b45309; --amber-bg:#fffbeb;
+    --red:#dc2626; --red-bg:#fef2f2;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);
+       font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif}
+  .wrap{max-width:1080px;margin:0 auto;padding:24px 20px 60px}
+  header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+  h1{font-size:22px;margin:0 0 6px}
+  .sub{color:var(--muted);font-size:13px;margin:0}
+  .badges{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .badge{font-size:12px;padding:4px 10px;border-radius:20px;border:1px solid var(--line);background:#fff}
+  .badge.ok{background:var(--green-bg);border-color:#a7f3d0;color:var(--green)}
+  .badge.warn{background:var(--amber-bg);border-color:#fde68a;color:var(--amber)}
+  .badge.err{background:var(--red-bg);border-color:#fecaca;color:var(--red)}
+  .tabs{display:flex;gap:6px;margin:0 0 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+  .tab{border:0;background:transparent;padding:10px 16px;cursor:pointer;font-size:14px;color:var(--muted);
+       border-bottom:2px solid transparent;margin-bottom:-1px}
+  .tab.on{color:var(--blue);border-bottom-color:var(--blue);font-weight:600}
+  .panel{display:none}.panel.on{display:block}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:14px;
+        box-shadow:0 1px 2px rgba(16,24,40,.04)}
+  .card h2{font-size:15px;margin:0 0 4px}
+  .card .hint{font-size:12px;color:var(--muted);margin:0 0 14px}
+  label{display:block;font-size:12px;color:var(--muted);margin:0 0 4px}
+  input,select,textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:9px 11px;
+       font:13px/1.5 inherit;background:#fff;color:var(--text);outline:none}
+  input:focus,select:focus,textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-bg)}
+  textarea{resize:vertical;min-height:74px;font-family:ui-monospace,Consolas,monospace}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:10px}
+  .row>div{flex:1;min-width:150px}
+  button.act{border:0;background:var(--blue);color:#fff;border-radius:8px;padding:9px 16px;cursor:pointer;font-size:13px}
+  button.act:hover{background:#1d4ed8}
+  button.act.gray{background:#eef2f7;color:var(--text)}
+  button.act.gray:hover{background:#e2e8f0}
+  button.act.green{background:var(--green)}
+  button.act:disabled{opacity:.5;cursor:not-allowed}
+  .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .out{margin-top:14px;border-top:1px dashed var(--line);padding-top:14px}
+  .empty{color:var(--muted);font-size:13px}
+  pre{background:#0f172a;color:#e2e8f0;border-radius:8px;padding:12px;overflow:auto;max-height:300px;
+      font:12px/1.55 ui-monospace,Consolas,monospace;white-space:pre-wrap;word-break:break-all;margin:8px 0 0}
+  .chat{background:var(--blue-bg);border:1px solid #bfdbfe;border-radius:10px;padding:13px;
+        white-space:pre-wrap;font-size:13px;margin-top:10px}
+  .kv{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .kv span{font-size:12px;background:#f1f5f9;border-radius:6px;padding:4px 9px}
+  .metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:12px 0}
+  .metric{background:#f8fafc;border:1px solid var(--line);border-radius:9px;padding:10px 12px}
+  .metric b{display:block;font-size:20px;color:var(--blue)}
+  .metric small{color:var(--muted);font-size:11px}
+  .item{border:1px solid var(--line);border-left:3px solid var(--blue);border-radius:8px;padding:11px 13px;margin:9px 0;background:#fff}
+  .item .t{font-size:13px;font-weight:600;margin-bottom:4px}
+  .item .ev{font:11px/1.5 ui-monospace,Consolas,monospace;color:var(--green);background:var(--green-bg);
+            display:inline-block;padding:2px 8px;border-radius:5px;margin-top:5px}
+  .item .rs{color:var(--muted);font-size:12px}
+  .tag{font-size:11px;padding:2px 7px;border-radius:5px;margin-right:6px}
+  .tag.db{background:var(--blue-bg);color:var(--blue)}
+  .tag.user{background:var(--purple-bg);color:var(--purple)}
+  .tag.llm{background:var(--green-bg);color:var(--green)}
+  .note{background:var(--amber-bg);border:1px solid #fde68a;border-radius:9px;padding:11px 13px;
+        font-size:12px;color:#78350f;margin-top:16px}
+  code{background:#f1f5f9;padding:1px 5px;border-radius:4px;font-size:12px}
+  .loading{color:var(--muted);font-size:13px}
+</style>
+<!-- WB_AI_UI_BEGIN -->
+<script>
+/* ===========================================================================
+ * 学研课堂 · AI 答案阅读排版（作业帮式）
+ * ---------------------------------------------------------------------------
+ * 由 build_ai_ui.py 内联进三个页面：
+ *   deploy/ai_console.html                     —— AI 试验台
+ *   deploy/web/index.html                      —— 完整平台（8000）
+ *   桌面「学习平台-AI助手(双击打开).html」      —— 双击版网页
+ *
+ * 只负责「把纯文本答案渲染成分节卡片」，不碰任何业务数据。
+ * 后端 render_chat_text() 已保证分节标题、空行、编号步骤；即使本脚本
+ * 未加载，纯文本本身也不会再退化成一堵墙。
+ * =========================================================================== */
+(function () {
+  'use strict';
+
+  var HEADERS = {
+    '答案': 1, '解析': 1, '核心知识点': 1, '易错提醒': 1,
+    '知识点拓展': 1, '范围说明': 1, '关联章节': 1, '自测小题': 1
+  };
+
+  var CSS = [
+    '.ai-rich{white-space:normal !important;line-height:1.95 !important;',
+    'font-size:15.5px !important;padding:18px 22px !important;max-width:92% !important;',
+    'background:#fff !important;border:1px solid #dbeafe !important;color:#1f2937 !important;',
+    'box-shadow:0 2px 10px rgba(30,64,175,.06);}',
+    '.ai-rich .ai-h{font-size:17px;font-weight:700;color:#1d4ed8;letter-spacing:1px;',
+    'border-left:4px solid #3b82f6;padding-left:11px;margin:20px 0 11px;line-height:1.5;}',
+    '.ai-rich .ai-h:first-child{margin-top:2px;}',
+    '.ai-rich .ai-p{margin:0 0 9px;line-height:1.95;}',
+    '.ai-rich .ai-indent{padding-left:12px;color:#374151;}',
+    '.ai-rich .ai-step{display:flex;gap:11px;align-items:flex-start;margin:0 0 13px;',
+    'padding:12px 14px;background:#f8fbff;border:1px solid #e5edff;border-radius:10px;}',
+    '.ai-rich .ai-num{flex:none;width:25px;height:25px;line-height:25px;text-align:center;',
+    'background:#3b82f6;color:#fff;border-radius:50%;font-size:13px;font-weight:700;}',
+    '.ai-rich .ai-step-body{flex:1;min-width:0;}',
+    '.ai-rich .ai-step-title{font-weight:700;color:#1e3a8a;margin-bottom:5px;}',
+    '.ai-rich .ai-step-line{margin:0 0 4px;color:#374151;line-height:1.9;word-break:break-word;}',
+    '.ai-rich .ai-li{position:relative;padding-left:17px;margin:0 0 8px;line-height:1.9;}',
+    '.ai-rich .ai-li:before{content:"";position:absolute;left:2px;top:.78em;width:6px;height:6px;',
+    'background:#3b82f6;border-radius:50%;}',
+    '.ai-rich .ai-gap{height:9px;}',
+    '.ai-rich .ai-rule{height:1px;background:repeating-linear-gradient(90deg,#d1d5db 0 6px,transparent 6px 12px);margin:16px 0 10px;}',
+    '.ai-rich .ai-foot{font-size:12px;color:#6b7280;line-height:1.8;margin:0 0 3px;}',
+    '.ai-rich .ai-warn{background:#fffbeb;border:1px solid #fde68a;color:#92400e;',
+    'padding:9px 12px;border-radius:8px;margin:8px 0;font-size:13px;line-height:1.8;}',
+    '.ai-ui-bar{position:fixed;right:16px;top:14px;z-index:99999;display:flex;gap:8px;',
+    'align-items:center;font:13px/1.4 system-ui,"Microsoft YaHei",sans-serif;',
+    'background:rgba(255,255,255,.96);border:1px solid #e5e7eb;border-radius:999px;',
+    'padding:7px 13px;box-shadow:0 4px 16px rgba(0,0,0,.09);}',
+    '.ai-ui-bar select{border:1px solid #d1d5db;border-radius:6px;padding:3px 6px;',
+    'font:13px system-ui,"Microsoft YaHei",sans-serif;background:#fff;color:#374151;}',
+    '.ai-ui-bar .dot{width:8px;height:8px;border-radius:50%;background:#9ca3af;display:inline-block;margin-right:5px;}',
+    '.ai-ui-bar .dot.on{background:#16a34a;} .ai-ui-bar .dot.off{background:#dc2626;}',
+    '.ai-ui-bar .st{color:#4b5563;font-size:12px;}'
+  ].join('');
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  /* 把后端分节纯文本渲染成卡片式 HTML */
+  function render(raw) {
+    var text = String(raw == null ? '' : raw).replace(/\r/g, '');
+    // 兼容旧版【标题】正文格式：先转成独立标题行
+    text = text.replace(/【([^】]{1,14})】/g, '\n\n$1\n');
+    var src = text.split('\n'), lines = [];
+    for (var i = 0; i < src.length; i++) {
+      var L = src[i];
+      if (!L.trim()) { lines.push(''); continue; }
+      // 超长行按句末标点拆成短行，保留阅读留白
+      if (L.trim().length > 70) {
+        var pieces = L.replace(/([。；！？])/g, '$1\n').split('\n');
+        for (var k = 0; k < pieces.length; k++) {
+          if (pieces[k].trim()) lines.push(pieces[k]);
+        }
+      } else {
+        lines.push(L);
+      }
+    }
+
+    var out = [], gap = false;
+    function flush() { if (gap) { out.push('<div class="ai-gap"></div>'); gap = false; } }
+    for (var j = 0; j < lines.length; j++) {
+      var line = lines[j], t = line.trim();
+      if (!t) { gap = true; continue; }
+      if (HEADERS[t]) { flush(); out.push('<div class="ai-h">' + esc(t) + '</div>'); continue; }
+      if (/^[─—═]{5,}$/.test(t)) { flush(); out.push('<div class="ai-rule"></div>'); continue; }
+      if (/^依据（数据库聚合）|^答疑风格|^画像区间|^模型：|^AI 生成内容/.test(t) || /｜/.test(t)) {
+        flush(); out.push('<div class="ai-foot">' + esc(t) + '</div>'); continue;
+      }
+      var st = t.match(/^(\d+)[\s、.．]+(.*)$/);
+      if (st) {
+        flush();
+        var body = [];
+        if (st[2]) body.push(st[2]);
+        // 后续缩进行归入同一步，形成「一步一卡」
+        while (j + 1 < lines.length) {
+          var nxt = lines[j + 1], nt = nxt.trim();
+          if (!nt) break;
+          if (/^\s{2,}/.test(nxt) && !HEADERS[nt] && !/^\d+[\s、.．]/.test(nt) && !/^[·•]/.test(nt)) {
+            body.push(nt); j++;
+          } else { break; }
+        }
+        var inner = body.map(function (x, k) {
+          return '<div class="' + (k === 0 ? 'ai-step-title' : 'ai-step-line') + '">' + esc(x) + '</div>';
+        }).join('');
+        out.push('<div class="ai-step"><span class="ai-num">' + esc(st[1]) +
+                 '</span><div class="ai-step-body">' + inner + '</div></div>');
+        continue;
+      }
+      var li = t.match(/^[·•]\s*(.*)$/);
+      if (li) { flush(); out.push('<div class="ai-li">' + esc(li[1]) + '</div>'); continue; }
+      flush();
+      out.push('<p class="ai-p' + (/^\s{2,}/.test(line) ? ' ai-indent' : '') + '">' + esc(t) + '</p>');
+    }
+    return out.join('');
+  }
+
+  var seen = new WeakMap();
+  var SELECTOR = '.msg.assistant .bubble, [data-ai-rich]';
+
+  function enhance(el) {
+    var raw = el.textContent || '';
+    if (!raw || seen.get(el) === raw) return;
+    seen.set(el, raw);
+    // 只处理 AI 答案，用户消息/普通提示保持原样
+    if (raw.indexOf('\n') < 0 || (!/答案/.test(raw) && !/解析/.test(raw))) return;
+    el.innerHTML = render(raw);
+    el.classList.add('ai-rich');
+    seen.set(el, el.textContent || raw);
+  }
+
+  function enhanceAll() {
+    var nodes = document.querySelectorAll(SELECTOR);
+    for (var i = 0; i < nodes.length; i++) enhance(nodes[i]);
+  }
+
+  function start() {
+    if (!document.getElementById('ai-answer-ui-css')) {
+      var st = document.createElement('style');
+      st.id = 'ai-answer-ui-css';
+      st.textContent = CSS;
+      document.head.appendChild(st);
+    }
+    enhanceAll();
+    // Vue 每次重绘会把 bubble 的 textContent 重置，轮询兜住
+    setInterval(enhanceAll, 300);
+  }
+
+  window.AIAnswerUI = { render: render, css: CSS, enhanceAll: enhanceAll, start: start };
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', start);
+  } else {
+    start();
+  }
+})();
+</script>
+<!-- WB_AI_UI_END -->
+  </head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>AI 学习助手 · 试验台</h1>
+      <p class="sub">四个进阶必做模块都在这里，数据全部来自 <code>deploy/learning_platform.db</code> 的真实 SQL 聚合，不是演示数据。</p>
+      <div class="badges" id="badges"><span class="badge">正在连接…</span></div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;padding-top:4px">
+      <a href="http://127.0.0.1:8000/" target="_blank"
+         style="font-size:13px;color:#fff;background:var(--blue);padding:8px 14px;border-radius:8px;text-decoration:none">
+        打开完整平台页面 →</a>
+      <span style="font-size:11px;color:var(--muted)">需先运行「完整平台+AI-双击启动.bat」</span>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab on" data-p="chat">智能答疑</button>
+    <button class="tab" data-p="plan">学习计划闭环</button>
+    <button class="tab" data-p="report">学习报告</button>
+    <button class="tab" data-p="prefs">偏好档位</button>
+  </div>
+
+  <!-- 智能答疑 -->
+  <section class="panel on" id="p-chat">
+    <div class="card">
+      <h2>智能答疑 <span class="tag db">数据库画像</span><span class="tag llm">模型文案</span></h2>
+      <p class="hint">多轮对话：连续发第二条问题，历史消息会一起带上。风格切换只改「怎么讲」，不改课程范围与事实。</p>
+      <div class="row">
+        <div><label>答疑风格</label><select id="c-style">
+          <option value="">自动（按薄弱点判断）</option>
+          <option value="详细拆解">详细拆解</option>
+          <option value="简洁速答">简洁速答</option>
+          <option value="深度拓展">深度拓展</option>
+        </select></div>
+        <div><label>课程 ID（留空取默认课程）</label><input id="c-course" value="1"></div>
+      </div>
+      <label>你的问题</label>
+      <textarea id="c-input" placeholder="例如：等价无穷小替换什么时候不能用？">等价无穷小替换总是做错，能讲一下吗？</textarea>
+      <div class="actions">
+        <button class="act" onclick="sendChat()">发送</button>
+        <button class="act gray" onclick="resetChat()">清空会话</button>
+      </div>
+      <div class="out" id="c-out"><div class="empty">发送后可看到回复文本、实际生效的风格、模型与身份来源。</div></div>
+    </div>
+  </section>
+
+  <!-- 学习计划闭环 -->
+  <section class="panel" id="p-plan">
+    <div class="card">
+      <h2>第 1 步 · 用户意愿 <span class="tag user">用户填写</span></h2>
+      <p class="hint">每天能学多久、几号考试、想先攻哪块，数据库观测不到，必须由用户给。</p>
+      <div class="row">
+        <div><label>目标模式</label><select id="pl-mode">
+          <option>夯实基础</option><option>快速通关</option><option>考前冲刺</option>
+        </select></div>
+        <div><label>每日可学分钟</label><input id="pl-min" type="number" value="60"></div>
+        <div><label>考试日期</label><input id="pl-exam" type="date" value="2026-12-20"></div>
+        <div><label>优先攻克</label><input id="pl-pri" value="听力"></div>
+      </div>
+      <div class="actions"><button class="act" onclick="genPlan()">AI 生成初版计划</button></div>
+      <div class="out" id="pl-out"><div class="empty">生成后自动记住 plan_id，供下一步诊断使用。</div></div>
+    </div>
+
+    <div class="card">
+      <h2>第 2 步 · 真实数据诊断 <span class="tag db">SQL 规则触发</span></h2>
+      <p class="hint">触发条件是硬规则（完成率、实际时长、知识点正确率），不是模型自己觉得「该调整了」。</p>
+      <div class="actions">
+        <button class="act" onclick="diagnose()">诊断当前计划</button>
+        <span class="loading" id="pl-plan-id"></span>
+      </div>
+      <div class="out" id="dg-out"><div class="empty">每条建议都会挂上「表名.指标 = 数值」，点开就能追到数据库。</div></div>
+    </div>
+
+    <div class="card">
+      <h2>第 3 步 · 用户裁决 <span class="tag user">用户决定</span></h2>
+      <p class="hint">建议只存 pending，绝不自动生效。采纳后生成新版本、旧版归档；3 天未处理自动过期。</p>
+      <label>拒绝 / 部分采纳原因（写「时间不够」会把每日时长变成硬上限）</label>
+      <input id="dc-reason" placeholder="例如：时间不够，不想加新任务">
+      <div class="actions">
+        <button class="act green" onclick="decide('accepted')">全部采纳</button>
+        <button class="act" onclick="decide('partial')">只采纳勾选的</button>
+        <button class="act gray" onclick="decide('rejected')">保留原计划</button>
+      </div>
+      <div class="out" id="dc-out"><div class="empty">裁决结果会显示新计划 ID、归档 ID 与回写的偏好。</div></div>
+    </div>
+  </section>
+
+  <section class="panel" id="p-report">
+    <div class="card">
+      <h2>周 / 月学习报告 <span class="tag db">真实聚合</span><span class="tag llm">结构化分析</span></h2>
+      <p class="hint">时长、进度、完成率、薄弱点都由 SQL 算好再交给模型，模型不得修改任何数值。</p>
+      <div class="row"><div><label>周期</label><select id="r-period">
+        <option value="week">本周</option><option value="month">本月</option>
+      </select></div></div>
+      <div class="actions"><button class="act" onclick="report()">生成报告</button></div>
+      <div class="out" id="r-out"><div class="empty">显示概览、指标卡、薄弱点 Top3 与来源表。</div></div>
+    </div>
+  </section>
+
+  <!-- 偏好档位 -->
+  <section class="panel" id="p-prefs">
+    <div class="card">
+      <h2>用户偏好档位 <span class="tag user">写入数据库</span></h2>
+      <p class="hint">这里改的是「怎么讲 / 怎么排」，不会改评分、时长等客观事实。修改会真实写入 ai_preference 表。</p>
+      <div class="row">
+        <div><label>答疑风格</label><select id="pf-style">
+          <option value="auto">自动</option><option value="详细拆解">详细拆解</option>
+          <option value="简洁速答">简洁速答</option><option value="深度拓展">深度拓展</option>
+        </select></div>
+        <div><label>计划模式</label><select id="pf-mode">
+          <option value="夯实基础">夯实基础</option><option value="快速通关">快速通关</option>
+        </select></div>
+        <div><label>每日时长上限（分钟）</label><input id="pf-cap" type="number" value="30"></div>
+      </div>
+      <div class="actions">
+        <button class="act" onclick="loadPrefs()">读取当前偏好</button>
+        <button class="act green" onclick="savePrefs()">保存偏好</button>
+      </div>
+      <div class="out" id="pf-out"><div class="empty">先读取，看看库里现在是什么。</div></div>
+    </div>
+  </section>
+
+  <div class="note">
+    <b>三种打开方式：</b>
+    ① 桌面 <code>学习平台-AI-双击打开.bat</code> → 直接打开已接好真 AI 的学习平台网页，Auto 登录并停在「AI 助手」页（推荐，演示用这个）；
+    ② <code>完整平台+AI-双击启动.bat</code> → 起 8000 + 8001 两个服务，打开完整平台 <code>?autologin=1#/ai</code>，走真实后端 <code>call_ai()</code> 链路；
+    ③ 本试验台 → 五个模块逐个调端点，适合联调与核对数据库落库。
+    三者共用同一份真实 SQLite 与同一个 DeepSeek 模型；答案均已按「答案 / 解析 / 核心知识点 / 易错提醒 / 知识点拓展」分节排版。
+    原来的桌面 <code>学习平台-完整版(双击打开).html</code> 仍是本地演示数据，未被修改。
+  </div>
+</div>
+
+<script>
+var chatHistory = [];
+var planId = null, revisionId = null, adjustItems = [];
+
+function esc(s){ return String(s == null ? "" : s).replace(/[&<>"]/g, function(c){
+  return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]; }); }
+function fmt(o){ return JSON.stringify(o, null, 2); }
+function $(id){ return document.getElementById(id); }
+function show(id, html){ $(id).innerHTML = html; }
+function busy(id, text){ show(id, '<div class="loading">' + esc(text) + '</div>'); }
+
+var TOKEN = new URLSearchParams(location.search).get("token") || "";
+async function call(method, path, body){
+  var headers = { "Content-Type":"application/json" };
+  if (TOKEN) headers["Authorization"] = "Bearer " + TOKEN;
+  var opt = { method: method, headers: headers };
+  if (body) opt.body = JSON.stringify(body);
+  var r = await fetch(path, opt);
+  return await r.json();
+}
+function fail(id, e){ show(id, '<div class="badge err">调用失败：' + esc(e) + '</div>'); }
+
+document.querySelectorAll(".tab").forEach(function(t){
+  t.onclick = function(){
+    document.querySelectorAll(".tab").forEach(function(x){ x.classList.remove("on"); });
+    document.querySelectorAll(".panel").forEach(function(x){ x.classList.remove("on"); });
+    t.classList.add("on");
+    $("p-" + t.dataset.p).classList.add("on");
+  };
+});
+
+async function health(){
+  try{
+    var r = await (await fetch("/healthz")).json();
+    var d = r.data || {};
+    var model = d.model === "rule-based-fallback" ? "规则兜底（未配大模型 Key）" : d.model;
+    var html = '<span class="badge ok">服务在线</span>' +
+      '<span class="badge ok">AI 表 ' + (d.ai_tables || []).length + ' 张</span>' +
+      '<span class="badge">模型：' + esc(model) + '</span>' +
+      '<span class="badge">默认用户：student (id=3)</span>' +
+      '<span class="badge ok">data_from_real_db = true</span>';
+    if (d.model === "rule-based-fallback")
+      html += '<span class="badge warn">填 AI_LLM_API_KEY 后文案由大模型生成</span>';
+    show("badges", html);
+  }catch(e){
+    show("badges", '<span class="badge err">服务未响应：' + esc(e) + '</span>');
+  }
+}
+
+async function sendChat(){
+  var q = $("c-input").value.trim();
+  if (!q) return;
+  busy("c-out", "正在检索画像并生成回答…");
+  chatHistory.push({ role:"user", content:q });
+  try{
+    var r = await call("POST", "/ai/chat", {
+      user_id: 3,
+      messages: chatHistory,
+      style: $("c-style").value || null,
+      course_id: Number($("c-course").value) || null
+    });
+    var text = r.content || r.answer || "（无回复）";
+    chatHistory.push({ role:"assistant", content:text });
+    var m = r._meta || {}, d = r.data || {};
+    show("c-out", '<div class="chat" data-ai-rich>' + esc(text) + '</div>' +
+      '<div class="kv"><span>轮次：' + chatHistory.filter(function(x){return x.role==="user";}).length + '</span>' +
+      '<span>生效风格：' + esc(d.style || "-") + '</span>' +
+      '<span>风格来源：' + esc(d.style_source || "-") + '</span>' +
+      '<span>身份：' + esc(m.identity_source || "-") + '</span>' +
+      '<span>模型：' + esc(m.model || "-") + '</span>' +
+      '<span>画像区间：' + esc(d.data_range || "-") + '</span></div>' +
+      '<details style="margin-top:10px"><summary style="cursor:pointer;font-size:12px;color:#6b7280">查看结构化 JSON</summary><pre>' + esc(fmt(r.data)) + '</pre></details>');
+    if (window.AIAnswerUI) window.AIAnswerUI.enhanceAll();
+    $("c-input").value = "";
+  }catch(e){ fail("c-out", e); }
+}
+function resetChat(){ chatHistory = []; show("c-out", '<div class="empty">会话已清空。</div>'); }
+
+async function genPlan(){
+  busy("pl-out", "正在按意愿 + 真实画像生成…");
+  try{
+    var r = await call("POST", "/ai/plan/generate", {
+      user_id: 3, plan_mode: $("pl-mode").value,
+      daily_minutes: Number($("pl-min").value),
+      exam_date: $("pl-exam").value, priority: $("pl-pri").value, course_id: 1
+    });
+    var d = r.data || {};
+    planId = d.plan_id;
+    $("pl-plan-id").textContent = "当前 plan_id = " + planId;
+    var tasks = (d.tasks || []).map(function(t){
+      return '<div class="item"><div class="t">' + esc(t.title) + '</div>' +
+             '<div class="rs">' + esc(t.date || "") + ' · ' + esc(t.minutes || "-") + ' 分钟 · ' +
+             esc(t.knowledge_point || t.description || "") + '</div></div>';
+    }).join("");
+    show("pl-out", '<div class="kv"><span>来源：' + esc(d.source) + '</span>' +
+      '<span>任务数：' + (d.tasks || []).length + '</span>' +
+      '<span>模型：' + esc(d.model_used) + '</span></div>' +
+      '<p class="rs">诊断依据：' + esc(d.diagnosis || "-") + '</p>' + (tasks || '<div class="empty">无任务</div>') +
+      '<details><summary style="cursor:pointer;font-size:12px;color:#6b7280">完整 JSON</summary><pre>' + esc(fmt(d)) + '</pre></details>');
+  }catch(e){ fail("pl-out", e); }
+}
+
+async function diagnose(){
+  busy("dg-out", "正在跑规则触发与 SQL 聚合…");
+  try{
+    var r = await call("POST", "/ai/plan/diagnose", { user_id:3, plan_id: planId });
+    var d = r.data || {};
+    revisionId = d.revision_id;
+    adjustItems = (d.adjustments && d.adjustments.items) || [];
+    var s = d.stats || {};
+    var metrics = '<div class="metrics">' +
+      '<div class="metric"><b>' + esc(s.total_study_minutes) + '</b><small>实际学习分钟（SQL）</small></div>' +
+      '<div class="metric"><b>' + esc(s.completion_rate) + '</b><small>计划完成率</small></div>' +
+      '<div class="metric"><b>' + esc(s.avg_progress) + '</b><small>平均进度 %</small></div>' +
+      '<div class="metric"><b>' + (d.trigger_hits || []).length + '</b><small>命中触发规则</small></div></div>';
+    var items = adjustItems.map(function(it, i){
+      var ev = it.evidence || {};
+      return '<div class="item"><input type="checkbox" class="dg-check" value="' + i + '" checked style="width:auto;margin-right:8px">' +
+        '<span class="t">[' + esc(it.action || "-") + '] ' + esc(it.reason || it.title || "调整项") + '</span>' +
+        '<div class="rs">' + esc(it.detail || it.description || "") + '</div>' +
+        '<div class="ev">依据 ' + esc(ev.table || "-") + '.' + esc(ev.metric || "-") + ' = ' + esc(ev.value) + '</div></div>';
+    }).join("");
+    show("dg-out", metrics +
+      '<p class="rs">触发：' + esc((d.trigger_hits || []).join(" / ") || "周报常规") +
+      ' ｜ revision_id = ' + esc(revisionId) + ' ｜ 状态 ' + esc(d.decision) + '（3 天后过期，不自动生效）</p>' +
+      (items || '<div class="empty">本次没有需要调整的建议。</div>') +
+      '<details><summary style="cursor:pointer;font-size:12px;color:#6b7280">查看 stats_json / adjustments_json</summary><pre>' + esc(fmt({stats:s, adjustments:d.adjustments})) + '</pre></details>');
+  }catch(e){ fail("dg-out", e); }
+}
+
+async function decide(decision){
+  if (!revisionId) { show("dc-out", '<div class="badge warn">请先点「诊断当前计划」。</div>'); return; }
+  busy("dc-out", "正在落库与版本化…");
+  var picked = [];
+  document.querySelectorAll(".dg-check").forEach(function(c){ if (c.checked) picked.push(Number(c.value)); });
+  try{
+    var r = await call("POST", "/ai/plan/decide", {
+      user_id: 3, revision_id: revisionId, decision: decision,
+      accepted_indexes: picked, reject_reason: $("dc-reason").value
+    });
+    var d = r.data || {};
+    show("dc-out", '<div class="kv"><span>裁决：' + esc(d.decision || d.error) + '</span>' +
+      '<span>应用条目：' + esc(d.applied) + '</span>' +
+      '<span>新计划 ID：' + esc(d.new_plan_id || "未生成") + '</span>' +
+      '<span>归档计划 ID：' + esc(d.archived_plan_id || "-") + '</span></div>' +
+      '<p class="rs">回写偏好：每日上限 ' + esc((d.prefs || {}).daily_minutes_cap) +
+      ' 分钟 ｜ 避免新增任务 ' + esc((d.prefs || {}).avoid_new_tasks) + '</p>' +
+      '<details><summary style="cursor:pointer;font-size:12px;color:#6b7280">完整 JSON</summary><pre>' + esc(fmt(d)) + '</pre></details>');
+    if (d.new_plan_id) { planId = d.new_plan_id; $("pl-plan-id").textContent = "当前 plan_id = " + planId; }
+    revisionId = null;
+  }catch(e){ fail("dc-out", e); }
+}
+
+async function report(){
+  busy("r-out", "正在聚合周 / 月数据…");
+  try{
+    var r = await call("GET", "/ai/report?user_id=3&period=" + encodeURIComponent($("r-period").value));
+    var d = r.data || {};
+    var weak = (d.weak_points_facts || []).map(function(w){
+      return '<div class="item" style="border-left-color:var(--red)"><div class="t">' + esc(w.name) +
+        '</div><div class="rs">正确率 ' + esc(w.accuracy) + ' ｜ 做题 ' + esc(w.total || w.count || "-") + ' 题</div></div>';
+    }).join("");
+    show("r-out", '<div class="metrics">' +
+      '<div class="metric"><b>' + esc(d.total_study_minutes) + '</b><small>学习分钟</small></div>' +
+      '<div class="metric"><b>' + esc(d.avg_progress) + '</b><small>平均进度 %</small></div>' +
+      '<div class="metric"><b>' + esc(d.completion_rate) + '</b><small>计划完成率</small></div>' +
+      '<div class="metric"><b>' + esc(d.course_count) + '</b><small>涉及课程</small></div></div>' +
+      '<p class="rs">' + esc(d.overview || d.summary || "-") + '</p>' +
+      '<h2 style="font-size:13px;margin-top:12px">薄弱点（带真实数值）</h2>' + (weak || '<div class="empty">暂无</div>') +
+      '<p class="rs" style="margin-top:10px">数据来源表：' + esc((d.source_tables || []).join(", ") || "-") + '</p>' +
+      '<details><summary style="cursor:pointer;font-size:12px;color:#6b7280">完整 JSON</summary><pre>' + esc(fmt(d)) + '</pre></details>');
+  }catch(e){ fail("r-out", e); }
+}
+
+async function loadPrefs(){
+  busy("pf-out", "读取中…");
+  try{
+    var r = await call("GET", "/ai/prefs?user_id=3");
+    var d = r.data || {};
+    $("pf-style").value = d.answer_style || "auto";
+    $("pf-mode").value = d.plan_mode || "夯实基础";
+    $("pf-cap").value = d.daily_minutes_cap || 30;
+    show("pf-out", '<pre>' + esc(fmt(d)) + '</pre>');
+  }catch(e){ fail("pf-out", e); }
+}
+async function savePrefs(){
+  busy("pf-out", "写入中…");
+  try{
+    var r = await call("POST", "/ai/prefs", {
+      user_id:3, answer_style:$("pf-style").value, plan_mode:$("pf-mode").value,
+      daily_minutes_cap:Number($("pf-cap").value)
+    });
+    show("pf-out", '<div class="badge ok">已写入 ai_preference 表</div><pre>' + esc(fmt(r.data)) + '</pre>');
+  }catch(e){ fail("pf-out", e); }
+}
+
+health();
+</script>
+</body>
+</html>
